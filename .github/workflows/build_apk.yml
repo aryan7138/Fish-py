@@ -12,14 +12,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build APK
-        uses: flet-dev/flet-build-action@v1
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          target: apk
-          runner-python-version: "3.12"
-          bundled-python-version: "3.12"
-          extra-args: "--arch arm64-v8a"
-          cache: false
+          python-version: '3.11'
+
+      # এটি রিপোর্টের Priority Fix 2: ভেন্ডর (venv) আগে থেকেই তৈরি করে pip নিশ্চিত করা
+      - name: Setup Virtual Environment & Install Flet
+        run: |
+          python -m venv --upgrade-deps .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install flet==0.28.3
+
+      - name: Build APK
+        run: |
+          .venv/bin/flet build apk --arch arm64-v8a
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
