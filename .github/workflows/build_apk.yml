@@ -3,7 +3,7 @@ name: Build Android APK
 on:
   push:
     branches: [ "main" ]
-  workflow_dispatch: # চাইলে ম্যানুয়ালিও রান করা যাবে
+  workflow_dispatch:
 
 jobs:
   build-apk:
@@ -12,28 +12,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # পাইথন ডিপেন্ডেন্সি ক্যাশ করে (বিল্ড ফাস্ট করার জন্য)
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-          cache: 'pip'
-
-      - name: Install Flet
-        run: pip install flet==0.24.0
-
-      # Flet বিল্ড ক্যাশ
-      - name: Cache Flet Downloads
-        uses: actions/cache@v4
-        with:
-          path: ~/.flet
-          key: ${{ runner.os }}-flet-${{ hashFiles('pyproject.toml') }}
-
       - name: Build APK
         uses: flet-dev/flet-build-action@v1
         with:
           target: apk
-          arch: arm64-v8a # শুধু ৬৪-বিট এর জন্য বিল্ড হবে (এরর ফিক্স)
+          runner-python-version: "3.12"
+          bundled-python-version: "3.12"
+          extra-args: "--arch arm64-v8a"
+          cache: false
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
