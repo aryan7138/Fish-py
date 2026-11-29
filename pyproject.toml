@@ -1,17 +1,14 @@
 [project]
 name = "chonky-aquarium"
-version = "0.1.0"
-description = "A native mobile app for tracking time and feeding a chonky fish."
+version = "1.0.0"
+description = "Dynamic Chonky Aquarium App"
 readme = "README.md"
 requires-python = ">=3.10"
-authors = [{ name = "Your Name", email = "your.email@example.com" }]
 dependencies = [
     "flet>=0.24.0",
 ]
 
 [tool.flet]
-org = "com.yourname"
+org = "com.yourname.aquarium"
 product = "Chonky Aquarium"
-
-[tool.flet.app]
-path = "."
+arch = "arm64-v8a"
