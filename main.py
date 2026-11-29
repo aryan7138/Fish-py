@@ -44,7 +44,7 @@ STORE_SW       = "chonky_sw_v2"
 STORE_TASKS    = "chonky_tasks_v2"
 STORE_FEED_END = "chonky_feed_end_v2"
 
-FRAME_DELAY = 1.0 / 30
+FRAME_DELAY = 0.1  # 10 FPS
 DRAWER_W    = 340
 
 # ══════════════════════════════════════════════════════════════════
@@ -112,11 +112,12 @@ class AppState:
         self.bubble_layer = None
         self.fish_ctrl = None
         self.fish_text = None
-        self.bubbles = []
+        self.bubble_pool = []
+        
         self.fish_x = 80.0
         self.fish_y = 100.0
-        self.fish_vx = 0.5
-        self.fish_vy = 0.2
+        self.fish_vx = 2.0
+        self.fish_vy = 1.0
         self.fish_facing = 1
         self.is_fat = False
         self.drawer_open = False
@@ -185,6 +186,7 @@ class AppState:
             scroll=ft.ScrollMode.AUTO,
         )
 
+        page.controls.clear()
         page.add(main_col)
         page.overlay.extend([drawer, tab])
         self._render_tasks()
@@ -233,7 +235,24 @@ class AppState:
         sand = ft.Container(height=36, left=0, right=0, bottom=0, bgcolor="#3d352c", border_radius=ft.border_radius.only(top_left=200, top_right=200))
         seaweeds = [ft.Container(width=8, height=h, bgcolor="#234f32", left=left, bottom=16, border_radius=ft.border_radius.only(top_left=5, top_right=5), opacity=0.85) for left, h in [(40, 55), (58, 85), (76, 65)]] + \
                    [ft.Container(width=8, height=h, bgcolor="#234f32", right=right, bottom=16, border_radius=ft.border_radius.only(top_left=5, top_right=5), opacity=0.85) for right, h in [(50, 70), (70, 50)]]
+        
         self.bubble_layer = ft.Stack(expand=True)
+        
+        self.bubble_pool = []
+        for _ in range(12):
+            size = random.uniform(6, 12)
+            b = ft.Container(
+                width=size, height=size, 
+                border_radius=size / 2, 
+                bgcolor=ft.Colors.with_opacity(0.35, "#ffffff"), 
+                border=ft.border.all(1, ft.Colors.with_opacity(0.25, ACCENT)),
+                left=random.uniform(20, 300), 
+                top=300 + random.uniform(0, 100),
+                opacity=0
+            )
+            self.bubble_layer.controls.append(b)
+            self.bubble_pool.append({"ctrl": b, "speed": random.uniform(15.0, 30.0), "active": False})
+
         self.fish_text = ft.Text(FISH_LEFT, size=28, color=ACCENT)
         self.fish_ctrl = ft.Container(content=self.fish_text, left=self.fish_x, top=self.fish_y)
 
@@ -267,7 +286,10 @@ class AppState:
 
     def _build_drawer(self):
         self.new_task_field = ft.TextField(hint_text="New task name…", border_color=CREAM_BORDER, color=CREAM_TEXT, hint_style=ft.TextStyle(color=CREAM_MUTED), bgcolor="#FFFFFF", border_radius=12, dense=True, content_padding=ft.padding.symmetric(horizontal=14, vertical=12), on_submit=self._add_new_task, expand=True, text_size=14)
-        self.task_list_col = ft.Column([], spacing=16, scroll=ft.ScrollMode.AUTO, expand=True)
+        
+        # ULTRA FAST: ft.ListView instead of ft.Column
+        self.task_list_col = ft.ListView([], spacing=16, expand=True)
+        
         self.drawer = ft.Container(
             width=DRAWER_W, bgcolor=CREAM, right=-DRAWER_W, top=0, bottom=0, animate_position=ft.Animation(280, ft.AnimationCurve.EASE_OUT),
             shadow=ft.BoxShadow(blur_radius=30, color=ft.Colors.with_opacity(0.35, "#000000"), offset=ft.Offset(-4, 0)),
@@ -292,8 +314,10 @@ class AppState:
         self.drawer.right = 0
         self.tab_wrapper.right = DRAWER_W
         self.tab_icon.name = ft.Icons.CHEVRON_RIGHT
-        self.drawer.update()
-        self.tab_wrapper.update()
+        
+        # Force update task timers instantly when opening
+        self._tick_tasks()
+        self.page.update()
 
     def _close_drawer(self):
         if not self.drawer_open: return
@@ -301,8 +325,7 @@ class AppState:
         self.drawer.right = -DRAWER_W
         self.tab_wrapper.right = 0
         self.tab_icon.name = ft.Icons.CHEVRON_LEFT
-        self.drawer.update()
-        self.tab_wrapper.update()
+        self.page.update()
 
     def _toggle_drawer(self):
         (self._close_drawer if self.drawer_open else self._open_drawer)()
@@ -322,7 +345,6 @@ class AppState:
         self.tasks.insert(0, task)
         self._save_tasks()
         self.new_task_field.value = ""
-        self.new_task_field.update()
         self._render_tasks()
 
     def _start_task(self, task_id: int):
@@ -351,8 +373,7 @@ class AppState:
         else:
             for t in self.tasks:
                 self.task_list_col.controls.append(self._build_task_card(t))
-        try: self.task_list_col.update()
-        except Exception: pass
+        self.page.update()
 
     def _build_task_card(self, task: Task):
         labels = {}
@@ -386,21 +407,6 @@ class AppState:
         if self.feed_end_time > now: return
         self.feed_end_time = now + FEED_COOLDOWN_MS
         self._save_feed()
-
-        if self.aquarium:
-            food = ft.Container(content=ft.Text("° *", color=ACCENT, size=14), left=self.fish_x + 20, top=8)
-            self.aquarium.controls.append(food)
-            self.aquarium.update()
-            async def drop():
-                for i in range(25):
-                    food.top = 8 + i * 10
-                    food.opacity = max(0.0, 1.0 - i / 25)
-                    food.update()
-                    await asyncio.sleep(0.05)
-                if food in self.aquarium.controls:
-                    self.aquarium.controls.remove(food)
-                    self.aquarium.update()
-            self.page.run_task(drop)
         self._refresh_feed_ui()
 
     def _refresh_feed_ui(self):
@@ -420,10 +426,6 @@ class AppState:
             self.status_text.value = "Fish is hungry. Feed me!"
             self.status_text.color = ACCENT
             self.is_fat = False
-        try:
-            self.feed_btn.update()
-            self.status_text.update()
-        except Exception: pass
 
     def _get_bounds(self):
         page_w = self.page.width or 380
@@ -431,17 +433,20 @@ class AppState:
         fish_w = 200 if self.is_fat else 120
         return max(0, aqua_w - fish_w), 240
 
-    def _tick_fish(self):
+    def _tick_fish(self, dt):
         max_x, max_y = self._get_bounds()
-        if random.random() < 0.03:
-            self.fish_vx += (random.random() - 0.5) * 0.2
-            self.fish_vy += (random.random() - 0.5) * 0.15
-            self.fish_vx = max(-0.8, min(0.8, self.fish_vx))
-            self.fish_vy = max(-0.35, min(0.35, self.fish_vy))
-        if abs(self.fish_vx) < 0.2: self.fish_vx = 0.2 if self.fish_vx >= 0 else -0.2
-        if abs(self.fish_vy) < 0.08: self.fish_vy = 0.08 if self.fish_vy >= 0 else -0.08
-        self.fish_x += self.fish_vx
-        self.fish_y += self.fish_vy
+        if random.random() < 0.05:
+            self.fish_vx += (random.random() - 0.5) * 4
+            self.fish_vy += (random.random() - 0.5) * 3
+            self.fish_vx = max(-15, min(15, self.fish_vx))
+            self.fish_vy = max(-10, min(10, self.fish_vy))
+        
+        if abs(self.fish_vx) < 2: self.fish_vx = 2 if self.fish_vx >= 0 else -2
+        if abs(self.fish_vy) < 1: self.fish_vy = 1 if self.fish_vy >= 0 else -1
+        
+        self.fish_x += self.fish_vx * dt
+        self.fish_y += self.fish_vy * dt
+        
         if self.fish_x >= max_x:
             self.fish_x = max_x
             self.fish_vx = -abs(self.fish_vx)
@@ -467,28 +472,28 @@ class AppState:
             self.fish_text.color = ACCENT
         self.fish_ctrl.left = self.fish_x
         self.fish_ctrl.top = self.fish_y
+        self.fish_ctrl.update()
 
-    def _tick_bubbles(self):
-        if not self.bubble_layer: return
-        if random.random() < 0.25:
-            size = random.uniform(6, 13)
-            page_w = self.page.width or 380
-            left = random.uniform(20, max(60, page_w - 60))
-            bubble = ft.Container(width=size, height=size, left=left, top=280, border_radius=size / 2, bgcolor=ft.Colors.with_opacity(0.35, "#ffffff"), border=ft.border.all(1, ft.Colors.with_opacity(0.25, ACCENT)))
-            self.bubble_layer.controls.append(bubble)
-            self.bubbles.append({"ctrl": bubble, "y": 280.0, "speed": random.uniform(2.0, 4.0)})
-        for b in self.bubbles[:]:
-            b["y"] -= b["speed"]
-            if b["y"] < -20:
-                if b["ctrl"] in self.bubble_layer.controls:
-                    self.bubble_layer.controls.remove(b["ctrl"])
-                self.bubbles.remove(b)
+    def _tick_bubbles(self, dt):
+        for b in self.bubble_pool:
+            if not b["active"]:
+                if random.random() < 0.1:
+                    b["active"] = True
+                    b["ctrl"].opacity = 0.35
+                    b["ctrl"].top = 300
+                    b["ctrl"].left = random.uniform(20, 300)
             else:
-                b["ctrl"].top = b["y"]
+                b["ctrl"].top -= b["speed"] * dt
+                if b["ctrl"].top < -10:
+                    b["active"] = False
+                    b["ctrl"].opacity = 0
+                    b["ctrl"].top = 300
+        self.bubble_layer.update()
 
-    def _tick_timers(self):
+    def _tick_main_timer(self):
         elapsed = self.sw_accumulated + (int(time.time() * 1000) - self.sw_start_time)
         mo, wk, d, h, m, s, ms = split_time(elapsed)
+        
         self.sw_labels["mo"].value = pad(mo)
         self.sw_labels["wk"].value = pad(wk)
         self.sw_labels["d"].value  = pad(d)
@@ -497,7 +502,16 @@ class AppState:
         self.sw_labels["s"].value  = pad(s)
         self.sw_labels["ms"].value = pad(ms, 3)
 
+        for lbl in self.sw_labels.values():
+            lbl.update()
+
+    def _tick_tasks(self):
+        # ONLY update if drawer is open!
+        if not self.drawer_open:
+            return
+
         for task in self.tasks:
+            if not task.running: continue
             labels = self.task_rows.get(task.id)
             if not labels: continue
             t = task.elapsed_ms()
@@ -509,44 +523,68 @@ class AppState:
             labels["m"].value  = pad(tm)
             labels["s"].value  = pad(ts)
             labels["ms"].value = pad(tms, 3)
+            
+            for lbl in labels.values():
+                lbl.update()
 
+    # ══════════════════════════════════════════════════════════════════
+    #  ULTRA-LIGHT MAIN LOOP (No page.update)
+    # ══════════════════════════════════════════════════════════════════
     async def main_loop(self):
         tick = 0
+        last_time = time.time()
+        
         while True:
             try:
-                self._tick_fish()
-                if tick % 2 == 0: self._tick_bubbles()
-                self._tick_timers()
-                if tick % 30 == 0: self._refresh_feed_ui()
-                if tick % 150 == 0 and tick > 0:
+                now = time.time()
+                dt = now - last_time
+                last_time = now
+
+                self._tick_fish(dt)
+                self._tick_bubbles(dt)
+                self._tick_main_timer()
+                self._tick_tasks()
+                
+                if tick % 10 == 0:
+                    self._refresh_feed_ui()
+                    self.feed_btn.update()
+                    self.status_text.update()
+
+                if tick % 100 == 0 and tick > 0:
                     self._save_tasks()
                     self._save_sw()
-                self.page.update()
+
             except Exception as exc:
                 print(f"[main_loop] {exc}")
+            
             tick += 1
             await asyncio.sleep(FRAME_DELAY)
-
 
 # ══════════════════════════════════════════════════════════════════
 #  ENTRY POINT
 # ══════════════════════════════════════════════════════════════════
 def main(page: ft.Page):
     try:
-        # UI Build
+        page.bgcolor = DARK_BG
+        page.vertical_alignment = ft.MainAxisAlignment.CENTER
+        page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
+        
+        loading_spinner = ft.ProgressRing(color=GREEN)
+        loading_text = ft.Text("Loading Aquarium...", color=ACCENT, size=16)
+        
+        page.add(loading_spinner, loading_text)
+        page.update()
+
         state = AppState(page)
         state.build()
         page.update()
         
-        # Start background loop
         page.run_task(state.main_loop)
         
     except Exception as e:
-        # কোনো সাইলেন্ট এরর থাকলে স্ক্রিনে লাল রঙে দেখাবে
         err_msg = traceback.format_exc()
-        page.add(
-            ft.Text(f"ERROR FOUND:\n{err_msg}", color="red", size=12, selectable=True)
-        )
+        page.controls.clear()
+        page.add(ft.Text(f"ERROR FOUND:\n{err_msg}", color="red", size=12, selectable=True))
         page.update()
 
 if __name__ == "__main__":
