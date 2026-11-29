@@ -195,10 +195,10 @@ class AppState:
             content=ft.Row(
                 [
                     ft.Row([
-                        ft.Icon(ft.icons.SET_MEAL_OUTLINED, color=ACCENT, size=26),
+                        ft.Icon(ft.Icons.SET_MEAL_OUTLINED, color=ACCENT, size=26),
                         ft.Text("Chonky Aquarium", size=18, color=ACCENT, weight=ft.FontWeight.W_600),
                     ], spacing=10),
-                    ft.IconButton(ft.icons.ADD_CIRCLE_OUTLINE, icon_color=ACCENT, icon_size=28, on_click=self._on_add_clicked),
+                    ft.IconButton(ft.Icons.ADD_CIRCLE_OUTLINE, icon_color=ACCENT, icon_size=28, on_click=self._on_add_clicked),
                 ],
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
             ),
@@ -244,12 +244,12 @@ class AppState:
 
         return ft.Container(
             content=self.aquarium, height=300, border=ft.border.all(2, DARK_BORDER), border_radius=24, clip_behavior=ft.ClipBehavior.ANTI_ALIAS, width=float("inf"),
-            shadow=ft.BoxShadow(blur_radius=24, color=ft.colors.with_opacity(0.5, "#000000"), offset=ft.Offset(0, 8)),
+            shadow=ft.BoxShadow(blur_radius=24, color=ft.Colors.with_opacity(0.5, "#000000"), offset=ft.Offset(0, 8)),
         )
 
     def _build_feed_section(self):
         self.feed_btn = ft.ElevatedButton(
-            content=ft.Row([ft.Icon(ft.icons.RESTAURANT, size=20), ft.Text("FEED FISH", weight=ft.FontWeight.W_600, size=14)], spacing=12, alignment=ft.MainAxisAlignment.CENTER),
+            content=ft.Row([ft.Icon(ft.Icons.RESTAURANT, size=20), ft.Text("FEED FISH", weight=ft.FontWeight.W_600, size=14)], spacing=12, alignment=ft.MainAxisAlignment.CENTER),
             style=ft.ButtonStyle(bgcolor={"": ACCENT, "disabled": DARK_BORDER}, color={"": "#111111", "disabled": TEXT_MUTED}, padding=ft.padding.symmetric(horizontal=40, vertical=18), shape=ft.RoundedRectangleBorder(radius=14)),
             on_click=self._on_feed_clicked, width=float("inf"),
         )
@@ -258,9 +258,9 @@ class AppState:
             self.feed_btn,
             ft.Row([
                 ft.Container(height=1, expand=True, bgcolor=DARK_BORDER),
-                ft.Icon(ft.icons.PETS, size=20, color=TEXT_MUTED),
+                ft.Icon(ft.Icons.PETS, size=20, color=TEXT_MUTED),
                 ft.Container(content=self.status_text, width=240, alignment=ft.alignment.center),
-                ft.Icon(ft.icons.PETS, size=20, color=TEXT_MUTED),
+                ft.Icon(ft.Icons.PETS, size=20, color=TEXT_MUTED),
                 ft.Container(height=1, expand=True, bgcolor=DARK_BORDER),
             ], spacing=12),
         ], spacing=24, horizontal_alignment=ft.CrossAxisAlignment.CENTER)
@@ -270,10 +270,10 @@ class AppState:
         self.task_list_col = ft.Column([], spacing=16, scroll=ft.ScrollMode.AUTO, expand=True)
         self.drawer = ft.Container(
             width=DRAWER_W, bgcolor=CREAM, right=-DRAWER_W, top=0, bottom=0, animate_position=ft.Animation(280, ft.AnimationCurve.EASE_OUT),
-            shadow=ft.BoxShadow(blur_radius=30, color=ft.colors.with_opacity(0.35, "#000000"), offset=ft.Offset(-4, 0)),
+            shadow=ft.BoxShadow(blur_radius=30, color=ft.Colors.with_opacity(0.35, "#000000"), offset=ft.Offset(-4, 0)),
             content=ft.Column([
-                ft.Container(content=ft.Row([ft.Text("Tasks", size=22, color=CREAM_TEXT, weight=ft.FontWeight.W_600), ft.IconButton(ft.icons.CLOSE, icon_color=CREAM_MUTED, icon_size=22, on_click=lambda e: self._close_drawer())], alignment=ft.MainAxisAlignment.SPACE_BETWEEN), padding=ft.padding.symmetric(horizontal=20, vertical=16), border=ft.border.only(bottom=ft.BorderSide(2, CREAM_BORDER))),
-                ft.Container(content=ft.Row([self.new_task_field, ft.IconButton(ft.icons.ADD_CIRCLE, icon_color=CREAM_TEXT, icon_size=28, on_click=self._add_new_task)], spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER), padding=ft.padding.symmetric(horizontal=16, vertical=12)),
+                ft.Container(content=ft.Row([ft.Text("Tasks", size=22, color=CREAM_TEXT, weight=ft.FontWeight.W_600), ft.IconButton(ft.Icons.CLOSE, icon_color=CREAM_MUTED, icon_size=22, on_click=lambda e: self._close_drawer())], alignment=ft.MainAxisAlignment.SPACE_BETWEEN), padding=ft.padding.symmetric(horizontal=20, vertical=16), border=ft.border.only(bottom=ft.BorderSide(2, CREAM_BORDER))),
+                ft.Container(content=ft.Row([self.new_task_field, ft.IconButton(ft.Icons.ADD_CIRCLE, icon_color=CREAM_TEXT, icon_size=28, on_click=self._add_new_task)], spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER), padding=ft.padding.symmetric(horizontal=16, vertical=12)),
                 ft.Container(content=self.task_list_col, padding=ft.padding.symmetric(horizontal=16), expand=True),
                 ft.Container(height=16),
             ], spacing=0, expand=True),
@@ -281,8 +281,8 @@ class AppState:
         return self.drawer
 
     def _build_swipe_tab(self):
-        self.tab_icon = ft.Icon(ft.icons.CHEVRON_LEFT, color=CREAM_TEXT, size=18)
-        inner = ft.Container(width=24, height=80, bgcolor=CREAM, border_radius=ft.border_radius.only(top_left=10, bottom_left=10), content=self.tab_icon, alignment=ft.alignment.center, on_click=lambda e: self._toggle_drawer(), shadow=ft.BoxShadow(blur_radius=8, color=ft.colors.with_opacity(0.15, "#000000"), offset=ft.Offset(-2, 0)))
+        self.tab_icon = ft.Icon(ft.Icons.CHEVRON_LEFT, color=CREAM_TEXT, size=18)
+        inner = ft.Container(width=24, height=80, bgcolor=CREAM, border_radius=ft.border_radius.only(top_left=10, bottom_left=10), content=self.tab_icon, alignment=ft.alignment.center, on_click=lambda e: self._toggle_drawer(), shadow=ft.BoxShadow(blur_radius=8, color=ft.Colors.with_opacity(0.15, "#000000"), offset=ft.Offset(-2, 0)))
         self.tab_wrapper = ft.Container(content=inner, right=0, top=0, bottom=0, width=24, alignment=ft.alignment.center, animate_position=ft.Animation(280, ft.AnimationCurve.EASE_OUT))
         return self.tab_wrapper
 
@@ -291,7 +291,7 @@ class AppState:
         self.drawer_open = True
         self.drawer.right = 0
         self.tab_wrapper.right = DRAWER_W
-        self.tab_icon.name = ft.icons.CHEVRON_RIGHT
+        self.tab_icon.name = ft.Icons.CHEVRON_RIGHT
         self.drawer.update()
         self.tab_wrapper.update()
 
@@ -300,7 +300,7 @@ class AppState:
         self.drawer_open = False
         self.drawer.right = -DRAWER_W
         self.tab_wrapper.right = 0
-        self.tab_icon.name = ft.icons.CHEVRON_LEFT
+        self.tab_icon.name = ft.Icons.CHEVRON_LEFT
         self.drawer.update()
         self.tab_wrapper.update()
 
@@ -365,15 +365,15 @@ class AppState:
         self.task_rows[task.id] = labels
 
         if task.running:
-            action = ft.IconButton(ft.icons.DELETE_OUTLINE, icon_color=DANGER, icon_size=22, tooltip="Delete task", on_click=lambda e, tid=task.id: self._confirm_delete(tid))
+            action = ft.IconButton(ft.Icons.DELETE_OUTLINE, icon_color=DANGER, icon_size=22, tooltip="Delete task", on_click=lambda e, tid=task.id: self._confirm_delete(tid))
         else:
-            action = ft.IconButton(ft.icons.PLAY_CIRCLE_FILLED, icon_color=CREAM_TEXT, icon_size=26, tooltip="Start timer", on_click=lambda e, tid=task.id: self._start_task(tid))
+            action = ft.IconButton(ft.Icons.PLAY_CIRCLE_FILLED, icon_color=CREAM_TEXT, icon_size=26, tooltip="Start timer", on_click=lambda e, tid=task.id: self._start_task(tid))
 
         return ft.Container(
             bgcolor=CREAM_CARD, border=ft.border.all(1, CREAM), border_radius=20, padding=18,
             content=ft.Column([
                 ft.Row([
-                    ft.Container(width=44, height=44, bgcolor=CREAM_ICON_BG, border_radius=12, content=ft.Icon(ft.icons.CALENDAR_TODAY, color=CREAM_TEXT, size=22)),
+                    ft.Container(width=44, height=44, bgcolor=CREAM_ICON_BG, border_radius=12, content=ft.Icon(ft.Icons.CALENDAR_TODAY, color=CREAM_TEXT, size=22)),
                     ft.Text(task.name, size=18, weight=ft.FontWeight.W_600, color=CREAM_TEXT, overflow=ft.TextOverflow.ELLIPSIS, expand=True),
                     action,
                 ], spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER),
@@ -474,7 +474,7 @@ class AppState:
             size = random.uniform(6, 13)
             page_w = self.page.width or 380
             left = random.uniform(20, max(60, page_w - 60))
-            bubble = ft.Container(width=size, height=size, left=left, top=280, border_radius=size / 2, bgcolor=ft.colors.with_opacity(0.35, "#ffffff"), border=ft.border.all(1, ft.colors.with_opacity(0.25, ACCENT)))
+            bubble = ft.Container(width=size, height=size, left=left, top=280, border_radius=size / 2, bgcolor=ft.Colors.with_opacity(0.35, "#ffffff"), border=ft.border.all(1, ft.Colors.with_opacity(0.25, ACCENT)))
             self.bubble_layer.controls.append(bubble)
             self.bubbles.append({"ctrl": bubble, "y": 280.0, "speed": random.uniform(2.0, 4.0)})
         for b in self.bubbles[:]:
